@@ -31,11 +31,17 @@ const [historyTotalPages, setHistoryTotalPages] = useState(1);
         setLoading(true);
         setError("");
         try {
+          const params = new URLSearchParams();
+          if (onlyAvailable) params.set("available_only", "true");
+          const suffix = params.toString();
+          const sectionsPath = suffix ? `/sections?${suffix}` : "/sections";
+
           const [courseData, sectionData, enrollmentData] = await Promise.all([
             api("/courses", options),
             api("/sections", options),
             api(`/students/${encodeURIComponent(studentId)}/enrollments`, options),
           ]);
+
           if (controller.signal.aborted) return;
           setCourses(courseData);
           setSections(sectionData);
@@ -52,7 +58,7 @@ const [historyTotalPages, setHistoryTotalPages] = useState(1);
       }
       loadData();
       return () => controller.abort();
-    }, [studentId, refresh]);
+    }, [studentId, refresh, onlyAvailable]);
 
     useEffect(() => {
       async function loadHistory() {
@@ -130,7 +136,6 @@ const [historyTotalPages, setHistoryTotalPages] = useState(1);
       `${row.class_id} ${row.course_code} ${row.course_name}`
         .toLowerCase()
         .includes(keyword) &&
-      (!onlyAvailable || row.remaining > 0) &&
       (!selectedCourse || row.course_code === selectedCourse)
   );
   const disabled = loading || busy || Boolean(error);
